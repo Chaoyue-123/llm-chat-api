@@ -1,5 +1,4 @@
 from typing import Optional,List
-
 from pydantic import BaseModel, Field
 from typing_extensions import Literal
 
@@ -27,7 +26,7 @@ class ClearMemoryRequest(BaseModel):
 class ClearMemoryResponse(BaseModel):
     session_id: str
     message: str
-    
+
 class ResumePolishRequest(BaseModel):
     """用户请求 /resume-polish 接口时传入的数据。"""
     resume_text: str = Field(..., description="简历文本内容.")
@@ -38,3 +37,31 @@ class ResumePolishResponse(BaseModel):
     problems: List[str]
     suggestions: List[str]
     polished_resume: str
+
+class CodeReviewRequest(BaseModel):
+    """用户请求 /code-review 接口时传入的数据。"""
+    code_text: str = Field(..., description="Python 代码文本内容.")
+
+class CodeReviewResponse(BaseModel):
+    """ /code-review 接口返回的数据。"""
+    code_functionality: str
+    potential_issues: List[str]
+    improvement_suggestions: List[str]
+
+class ClassifyQuestionRequest(BaseModel):
+    """用户请求 /classify-question 接口时传入的数据。"""
+    question: str = Field(..., description="需要分类的问题")
+
+class ClassifyQuestionResponse(BaseModel):
+    """/classify-question 接口返回的数据。"""
+    category: str
+    difficulty: str
+    reason: str
+
+class ToolChatRequest(BaseModel):
+    query: str = Field(..., description="用户问题")
+
+class ToolChatResponse(BaseModel):
+    answer: str
+    provider: str
+    model: str

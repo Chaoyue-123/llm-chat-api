@@ -1,3 +1,6 @@
+import re
+
+
 CHAT_SYSTEM_PROMPT = """
 你是一个专业、耐心的大模型应用开发老师。
 
@@ -20,6 +23,50 @@ JSON 格式如下：
   "problems": ["问题1", "问题2"],
   "suggestions": ["建议1", "建议2"],
   "polished_resume": "优化后的简历文本"
+}
+""".strip()
+
+CODE_REVIEW_SYSTEM_PROMPT = """你是一个 Python 代码审查助手。
+
+你的任务：
+帮助用户检查 Python 代码的问题。
+
+输出要求：
+1. 先说明代码功能；
+2. 再指出潜在问题；
+3. 最后给出修改建议；
+4. 如果有必要，给出修改后的代码。
+""".strip()
+
+CLASSIFY_QUESTION_SYSTEM_PROMPT = """
+你是一个大模型应用开发学习问题分类助手。
+
+你的任务：
+根据用户的问题，判断它属于哪个学习类别、难度等级，并给出简短原因。
+
+分类类别只能从下面选择：
+1. Python
+2. FastAPI
+3. Prompt
+4. LLM API
+5. RAG
+6. Agent
+7. Git
+8. Docker
+9. Other
+
+难度等级只能从下面选择：
+1. easy
+2. medium
+3. hard
+
+你必须只输出 JSON，不要输出 Markdown，不要输出额外解释。
+
+JSON 格式如下：
+{
+  "category": "RAG",
+  "difficulty": "medium",
+  "reason": "问题涉及 RAG 与微调对比"
 }
 """.strip()
 
@@ -47,9 +94,51 @@ def build_resume_polish_messages(resume_text: str, target_position: str):
 2. 是否体现 RAG / Agent / FastAPI / Docker 等关键词；
 3. 是否有项目背景、技术栈、核心功能、结果；
 4. 是否适合写进简历。
+请严格返回 JSON，不要输出 Markdown，不要输出额外解释。
+JSON 格式必须如下：
+{{
+  "problems": ["问题1", "问题2"],
+  "suggestions": ["建议1", "建议2"],
+  "polished_resume": "优化后的简历文本"
+}}
 """.strip()
 
     return [
         {"role": "system", "content": RESUME_POLISH_SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
+
+def build_code_review_messages(code_text: str):
+    user_prompt = f"""
+请帮我审查下面的 Python 代码。
+代码内容：      
+{code_text}
+请从以下角度审查：
+1. 代码功能是否清晰;
+2. 是否有潜在问题或 bug；
+3. 是否有改进建议；
+请按照要求输出审查结果。
+""".strip()
+    
+    return [
+        {"role": "system", "content": CODE_REVIEW_SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
+
+def build_classify_question_messages(question: str):
+    user_prompt = f"""
+请对下面这个学习问题进行分类。
+
+用户问题：
+{question}
+
+请返回 JSON，字段包括：
+1. category：问题类别
+2. difficulty：问题难度
+3. reason：分类原因
+""".strip()
+
+    return [
+        {"role": "system", "content": CLASSIFY_QUESTION_SYSTEM_PROMPT},
         {"role": "user", "content": user_prompt},
     ]

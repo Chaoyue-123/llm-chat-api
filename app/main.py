@@ -1,10 +1,11 @@
 from fastapi import FastAPI,HTTPException
-from app.schemas import ChatRequest, ChatResponse, ClearMemoryRequest, ClearMemoryResponse, ResumePolishRequest, ResumePolishResponse
+from app.schemas import ChatRequest, ChatResponse, ClearMemoryRequest, ClearMemoryResponse, ResumePolishRequest, ResumePolishResponse, CodeReviewRequest, CodeReviewResponse,ClassifyQuestionResponse,ClassifyQuestionRequest,ToolChatRequest, ToolChatResponse
 from app.config import settings
 from app.llm_client import llm_client
 import json
-from app.prompts import build_chat_messages, build_resume_polish_messages
+from app.prompts import build_chat_messages, build_resume_polish_messages, build_code_review_messages,build_classify_question_messages
 from app.memory import chat_memory
+from app.utils import parse_json_output
 
 app = FastAPI(title=settings.app_name, description="第一周大模型应用开发练习项目：FastAPI + LLM API + Prompt + 多轮对话",version="0.1.0",)
 
@@ -72,7 +73,7 @@ def polish_resume(request: ResumePolishRequest):
     try:
         response_text = llm_client.chat(messages=messages, temperature=0.2)
         # 假设 LLM 返回的内容是 JSON 格式的字符串，我们需要解析它
-        response_data = json.loads(response_text)
+        response_data = parse_json_output(response_text)
     except json.JSONDecodeError:
         raise HTTPException(status_code=500, detail="LLM 返回的内容不是有效的 JSON 格式")
 
@@ -80,3 +81,57 @@ def polish_resume(request: ResumePolishRequest):
         raise HTTPException(status_code=500, detail=str(e))
     
     return ResumePolishResponse(**response_data)
+
+@app.post("/code-review",response_model=CodeReviewResponse)
+def code_review(request: CodeReviewRequest):
+    """处理用户的代码审查请求。"""
+    messages = build_code_review_messages(request.code_text)
+
+    try:
+        response_text = llm_client.chat(messages=messages, temperature=0.2)
+        # 假设 LLM 返回的内容是 JSON 格式的字符串，我们需要解析它
+        response_data = parse_json_output(response_text)
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=500, detail="LLM 返回的内容不是有效的 JSON 格式")
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+    return CodeReviewResponse(**response_data)
+
+@app.post("/classify-question",response_model=ClassifyQuestionResponse)
+def classify_question(requestion: ClassifyQuestionRequest):
+    """对用户的问题进行分类。"""
+    messages = build_classify_question_messages(requestion.question)
+    
+    try:
+        response_text = llm_client.chat(messages=messages, temperature=0.2)
+        response_data = parse_json_output(response_text)
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=500, detail="LLM 返回的内容不是有效的 JSON 格式")
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+    return CodeReviewResponse(**response_data)
+
+@app.post("/tool-chat", response_model=ToolChatResponse)
+def tool_chat(req: ToolChatRequest):
+    messages = [
+        {
+            "role": "system",
+            "content": "你是一个可以调用工具的助手。如果遇到数学计算，请调用 calculator 工具。",
+        },
+        {
+            "role": "user",
+            "content": req.query,
+        },
+    ]
+
+    answer = llm_client.chat_with_tools(messages)
+
+    return ToolChatResponse(
+        answer=answer,
+        provider=settings.llm_provider,
+        model=llm_client.model,
+    )
