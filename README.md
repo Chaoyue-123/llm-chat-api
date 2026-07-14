@@ -40,7 +40,8 @@ llm-chat-api/
 │   ├── llm_client.py
 │   ├── prompts.py
 │   ├── memory.py
-│   └── utils.py
+│   ├── utils.py
+│   └── tools.py
 ├── data/
 ├── requirements.txt
 └── README.md
