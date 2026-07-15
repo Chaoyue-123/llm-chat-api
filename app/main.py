@@ -1,11 +1,20 @@
 from fastapi import FastAPI,HTTPException
-from app.schemas import ChatRequest, ChatResponse, ClearMemoryRequest, ClearMemoryResponse, ResumePolishRequest, ResumePolishResponse, CodeReviewRequest, CodeReviewResponse,ClassifyQuestionResponse,ClassifyQuestionRequest,ToolChatRequest, ToolChatResponse
+from app.schemas import BuildDBResponse, ChatRequest, ChatResponse, ClearMemoryRequest, ClearMemoryResponse, RagQueryRequest, RagQueryResponse, ResumePolishRequest, ResumePolishResponse, CodeReviewRequest, CodeReviewResponse,ClassifyQuestionResponse,ClassifyQuestionRequest,ToolChatRequest, ToolChatResponse, UploadResponse,BuildDBRequest
 from app.config import settings
 from app.llm_client import llm_client
 import json
 from app.prompts import build_chat_messages, build_resume_polish_messages, build_code_review_messages,build_classify_question_messages
 from app.memory import chat_memory
 from app.utils import parse_json_output
+from fastapi import UploadFile, File
+from pathlib import Path
+from app.rag.loader import load_pdf
+from app.rag.splitter import split_documents
+from app.rag.embedding import get_embedding
+from app.rag.vector_store import build_vector_store
+from app.rag.retriever import get_retriever
+from app.rag.rag_chain import rag_answer
+from app.rag.vector_store import load_vector_store
 
 app = FastAPI(title=settings.app_name, description="第一周大模型应用开发练习项目：FastAPI + LLM API + Prompt + 多轮对话",version="0.1.0",)
 
@@ -135,3 +144,60 @@ def tool_chat(req: ToolChatRequest):
         provider=settings.llm_provider,
         model=llm_client.model,
     )
+
+@app.post("/rag/upload", response_model=UploadResponse)
+async def upload_pdf(file:UploadFile=File(...)):
+    upload_dir = Path("data/uploads")
+    upload_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+    file_path = upload_dir / file.filename
+     # 保存文件
+    with open(file_path,"wb") as f:
+        content = await file.read()
+        f.write(content)
+
+
+    return UploadResponse(
+        filename=file.filename,
+        path=str(file_path),
+        status="success"
+    )
+
+@app.post("/rag/build-db",response_model=BuildDBResponse)
+def build_rag(request:BuildDBRequest):
+    # 1 PDF读取
+    documents = load_pdf(
+        request.file_path
+    )
+    # 2 切分
+    chunks = split_documents(
+        documents
+    )
+    # 3 embedding
+    embedding = get_embedding()
+    # 4 FAISS
+    build_vector_store(
+        chunks,
+        embedding
+    )
+
+    return BuildDBResponse(
+        chunks=len(chunks),
+        vector_store="faiss",
+        status="success"
+    )
+
+@app.post("/rag/query",response_model=RagQueryResponse)
+def rag_query(request:RagQueryRequest):
+    """处理用户的 RAG 查询请求。"""
+    db = load_vector_store()
+    
+    retriever = get_retriever(db)
+    result = rag_answer(
+        question=request.question,
+        retriever=retriever,
+        llm=llm_client
+    )
+    return result

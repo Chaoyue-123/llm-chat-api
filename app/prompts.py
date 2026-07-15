@@ -70,6 +70,19 @@ JSON 格式如下：
 }
 """.strip()
 
+RAG_PROMPT="""
+你是一个知识库助手。
+
+请根据下面资料回答问题。
+
+资料：
+{context}
+
+问题：
+{question}
+
+如果资料没有答案，请回答不知道。
+"""
 
 def build_chat_messages(query: str, history: list[dict] | None = None):
     messages = [{"role": "system", "content": CHAT_SYSTEM_PROMPT}]

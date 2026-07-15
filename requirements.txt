@@ -7,3 +7,10 @@ openai
 httpx
 requests
 pytest
+pymupdf
+pypdf
+sentence-transformers
+faiss-cpu
+langchain
+langchain-community
+python-multipart

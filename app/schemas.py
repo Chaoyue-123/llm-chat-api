@@ -65,3 +65,24 @@ class ToolChatResponse(BaseModel):
     answer: str
     provider: str
     model: str
+
+class UploadResponse(BaseModel):
+    filename: str
+    path: str
+    status: str
+
+class BuildDBRequest(BaseModel):
+    file_path:str
+
+class BuildDBResponse(BaseModel):
+    chunks:int
+    vector_store:str
+    status:str
+
+class RagQueryRequest(BaseModel):
+    question:str
+    top_k:int=3
+
+class RagQueryResponse(BaseModel):
+    answer:str
+    sources:list
